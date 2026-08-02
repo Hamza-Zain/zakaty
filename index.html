@@ -21,8 +21,8 @@
         .section h2 { color: #1e293b; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; font-size: 1.1em; font-weight: 600; }
         .form-group { margin-bottom: 12px; }
         .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #475569; font-size: 0.85em; }
-        .form-group input, .form-group select { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9em; }
-        .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9em; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #2563eb; }
         .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
         .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.85em; font-weight: 600; cursor: pointer; transition: all 0.2s; }
         .btn-primary { background: #2563eb; color: white; }
@@ -40,6 +40,8 @@
         .stat-value { font-size: 1.3em; font-weight: 700; }
         .category-card { background: white; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; overflow: hidden; }
         .category-header { padding: 12px 15px; background: #f8fafc; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; }
+        .category-header-value { font-size: 1em; color: #1e293b; }
+        .category-header-zakat { font-size: 0.88em; color: #64748b; font-weight: 500; margin-left: 6px; }
         .category-content { display: none; padding: 15px; border-top: 1px solid #e2e8f0; }
         .category-card.open .category-content { display: block; }
         .toast { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 12px 20px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 2000; display: none; }
@@ -51,6 +53,62 @@
         .badge-positive { color: #10b981; font-weight: bold; }
         .badge-negative { color: #ef4444; font-weight: bold; }
         .action-btns { display: flex; gap: 6px; }
+
+        .bordered-section {
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 25px;
+            background: #ffffff;
+        }
+
+        .border-blue { border: 2px solid #2563eb; }
+        .border-pink { border: 2px solid #f43f5e; }
+        .border-green { border: 2px solid #10b981; }
+        .border-gray { border: 2px solid #94a3b8; }
+
+        .edit-container {
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 15px;
+            transition: background-color 0.3s ease;
+        }
+
+        .editing-mode {
+            background-color: #ffe4e6 !important;
+            border-color: #f43f5e !important;
+            animation: blink-highlight 0.6s ease-in-out 2;
+        }
+
+        @keyframes blink-highlight {
+            0%, 100% { background-color: #ffe4e6; }
+            50% { background-color: #fecdd3; }
+        }
+
+        .rule-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .params-single-line {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            overflow-x: auto;
+            white-space: nowrap;
+            background: #f8fafc;
+            padding: 12px 15px;
+            border-radius: 6px;
+            gap: 15px;
+        }
+
+        .params-single-line div {
+            flex: 0 0 auto;
+        }
     </style>
 </head>
 <body>
@@ -79,32 +137,39 @@
                 </div>
                 
                 <div id="dashboardSummary"></div>
-                <div id="assetCategoriesSummary" class="section"></div>
+                <div id="dashboardBreakdowns"></div>
             </div>
         </div>
 
         <!-- Zakat Files Tab -->
         <div id="filesTab" class="tab-content">
             <div class="section">
-                <h2>Manage Zakat Files (Date Ranges)</h2>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2>Manage Zakat Files (Date Ranges)</h2>
+                    <div>
+                        <label>Switch Range: </label>
+                        <select id="filesRangeSelector" onchange="changeActiveRange(this.value)"></select>
+                    </div>
+                </div>
+                
                 <div class="form-row">
                     <div class="form-group">
-                        <label>New Date Range (Format: YYYY-YYYY)</label>
-                        <input type="text" id="newRangeName" placeholder="e.g. 2024-2025">
+                        <label>New Date Range (Format: YYYY-YYYY, 1 year duration)</label>
+                        <input type="text" id="newRangeName" placeholder="e.g. 2025-2026">
                     </div>
                 </div>
                 <button class="btn btn-primary" onclick="createZakatFile()">Create New Zakat File</button>
             </div>
 
             <div class="section" id="fileDataSection" style="display:none;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <h2 id="currentFileTitle">File Details</h2>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 id="currentFileTitle" style="border-bottom: none; margin-bottom: 0;">File Details</h2>
                     <button class="btn btn-danger" onclick="deleteCurrentRange()">🗑️ Delete This Range</button>
                 </div>
                 
                 <!-- Rates & Gold Section -->
-                <div style="background: #f8fafc; padding: 15px; border-radius: 6px; margin: 15px 0;">
-                    <h3 style="margin-bottom: 10px;">Range Specific Parameters</h3>
+                <div class="bordered-section border-gray">
+                    <h3 style="margin-bottom: 10px; color: #1e293b;">Range Specific Parameters</h3>
                     <div class="form-row">
                         <div class="form-group">
                             <label>21K Gold Price (EGP / Gram)</label>
@@ -120,99 +185,136 @@
                     </div>
                 </div>
 
-                <!-- Asset Entry -->
-                <h3 id="assetFormTitle">Add Asset</h3>
-                <input type="hidden" id="editAssetId">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Asset Category</label>
-                        <select id="assetCategory" onchange="toggleSpecialAssetFields()"></select>
+                <!-- Asset Entry & List Section -->
+                <div class="bordered-section border-blue">
+                    <h3 style="margin-bottom: 15px; color: #1e293b;">Assets Management</h3>
+                    <div id="assetFormContainer" class="edit-container">
+                        <h4 id="assetFormTitle" style="margin-bottom: 10px; color: #1e293b;">Add Asset</h4>
+                        <input type="hidden" id="editAssetId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Asset Category</label>
+                                <select id="assetCategory" onchange="toggleSpecialAssetFields()"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Currency</label>
+                                <select id="assetCurrency">
+                                    <option value="EGP">EGP</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="TND">TND</option>
+                                    <option value="SAR">SAR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Amount / Principal Value</label>
+                                <input type="number" id="assetAmount" placeholder="0" step="any" oninput="calculateInterestProfit()">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" id="assetDesc" placeholder="e.g. Bank Account">
+                            </div>
+                        </div>
+
+                        <!-- Special Fields for Deposit & Savings Certificates -->
+                        <div class="form-row" id="specialAssetFields" style="display: none; background: #eff6ff; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
+                            <div class="form-group">
+                                <label>Annual Interest Rate (%)</label>
+                                <input type="number" id="assetInterestRate" placeholder="e.g. 12" step="any" oninput="calculateInterestProfit()">
+                            </div>
+                            <div class="form-group">
+                                <label>Duration (Months)</label>
+                                <input type="number" id="assetDuration" placeholder="e.g. 11" step="any" oninput="calculateInterestProfit()">
+                            </div>
+                            <div class="form-group">
+                                <label>Calculated Profit (Auto)</label>
+                                <input type="number" id="assetCalculatedProfit" placeholder="0" readonly style="background: #e2e8f0;">
+                            </div>
+                        </div>
+
+                        <div>
+                            <button class="btn btn-primary" id="saveAssetBtn" onclick="saveAsset()">Add Asset</button>
+                            <button class="btn btn-secondary" id="cancelAssetBtn" onclick="resetAssetForm()" style="display:none;">Cancel</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Currency</label>
-                        <select id="assetCurrency">
-                            <option value="EGP">EGP</option>
-                            <option value="USD">USD</option>
-                            <option value="EUR">EUR</option>
-                            <option value="TND">TND</option>
-                            <option value="SAR">SAR</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Amount / Principal Value</label>
-                        <input type="number" id="assetAmount" placeholder="0" step="any" oninput="calculateInterestProfit()">
-                    </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" id="assetDesc" placeholder="e.g. Bank Account">
-                    </div>
+
+                    <h4 style="margin: 15px 0 10px 0; color: #1e293b;">Assets List</h4>
+                    <div id="fileAssetsTable"></div>
                 </div>
 
-                <!-- Special Fields for Deposit & Savings Certificates -->
-                <div class="form-row" id="specialAssetFields" style="display: none; background: #eff6ff; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
-                    <div class="form-group">
-                        <label>Annual Interest Rate (%)</label>
-                        <input type="number" id="assetInterestRate" placeholder="e.g. 12" step="any" oninput="calculateInterestProfit()">
+                <!-- Debts Box -->
+                <div class="bordered-section border-pink">
+                    <h3 style="margin-bottom: 15px; color: #1e293b;">Debts & Deductions</h3>
+                    <div id="debtFormContainer" class="edit-container">
+                        <h4 id="debtFormTitle" style="margin-bottom: 10px; color: #1e293b;">Add Debt</h4>
+                        <input type="hidden" id="editDebtId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Currency</label>
+                                <select id="debtCurrency">
+                                    <option value="EGP" selected>EGP</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="TND">TND</option>
+                                    <option value="SAR">SAR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Debt Amount</label>
+                                <input type="number" id="debtAmount" placeholder="0" step="any">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" id="debtDesc" placeholder="e.g. Personal Loan">
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" id="saveDebtBtn" onclick="saveDebt()">Add Debt</button>
+                            <button class="btn btn-secondary" id="cancelDebtBtn" onclick="resetDebtForm()" style="display:none;">Cancel</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Duration (Months)</label>
-                        <input type="number" id="assetDuration" placeholder="e.g. 11" step="any" oninput="calculateInterestProfit()">
-                    </div>
-                    <div class="form-group">
-                        <label>Calculated Profit (Auto)</label>
-                        <input type="number" id="assetCalculatedProfit" placeholder="0" readonly style="background: #e2e8f0;">
-                    </div>
+                    <h4 style="margin: 15px 0 10px 0; color: #1e293b;">Debts List</h4>
+                    <div id="fileDebtsTable"></div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
-                    <button class="btn btn-primary" id="saveAssetBtn" onclick="saveAsset()">Add Asset</button>
-                    <button class="btn btn-secondary" id="cancelAssetBtn" onclick="resetAssetForm()" style="display:none;">Cancel</button>
-                </div>
-
-                <h3>Assets List</h3>
-                <div id="fileAssetsTable"></div>
-
-                <!-- Debts -->
-                <h3 style="margin-top: 20px;" id="debtFormTitle">Debts & Deductions</h3>
-                <input type="hidden" id="editDebtId">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Debt Amount (EGP)</label>
-                        <input type="number" id="debtAmount" placeholder="0">
+                <!-- Payments Box -->
+                <div class="bordered-section border-green">
+                    <h3 style="margin-bottom: 15px; color: #1e293b;">Zakat Payments</h3>
+                    <div id="paymentFormContainer" class="edit-container">
+                        <h4 id="paymentFormTitle" style="margin-bottom: 10px; color: #1e293b;">Record Payment</h4>
+                        <input type="hidden" id="editPaymentId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Currency</label>
+                                <select id="paymentCurrency">
+                                    <option value="EGP" selected>EGP</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="TND">TND</option>
+                                    <option value="SAR">SAR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Payment Amount</label>
+                                <input type="number" id="paymentAmount" placeholder="0" step="any">
+                            </div>
+                            <div class="form-group">
+                                <label>Payment Date</label>
+                                <input type="date" id="paymentDate">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" id="paymentDesc" placeholder="e.g. Donation to charity">
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-success" id="savePaymentBtn" onclick="savePayment()">Record Payment</button>
+                            <button class="btn btn-secondary" id="cancelPaymentBtn" onclick="resetPaymentForm()" style="display:none;">Cancel</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" id="debtDesc" placeholder="e.g. Personal Loan">
-                    </div>
+                    <h4 style="margin: 15px 0 10px 0; color: #1e293b;">Payments List</h4>
+                    <div id="filePaymentsTable"></div>
                 </div>
-                <div style="margin-bottom: 15px;">
-                    <button class="btn btn-primary" id="saveDebtBtn" onclick="saveDebt()">Add Debt</button>
-                    <button class="btn btn-secondary" id="cancelDebtBtn" onclick="resetDebtForm()" style="display:none;">Cancel</button>
-                </div>
-                <div id="fileDebtsTable"></div>
-
-                <!-- Payments -->
-                <h3 style="margin-top: 20px;" id="paymentFormTitle">Zakat Payments</h3>
-                <input type="hidden" id="editPaymentId">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Payment Amount (EGP)</label>
-                        <input type="number" id="paymentAmount" placeholder="0">
-                    </div>
-                    <div class="form-group">
-                        <label>Payment Date</label>
-                        <input type="date" id="paymentDate">
-                    </div>
-                    <div class="form-group">
-                        <label>Description</label>
-                        <input type="text" id="paymentDesc" placeholder="e.g. Donation to charity">
-                    </div>
-                </div>
-                <div style="margin-bottom: 15px;">
-                    <button class="btn btn-success" id="savePaymentBtn" onclick="savePayment()">Record Payment</button>
-                    <button class="btn btn-secondary" id="cancelPaymentBtn" onclick="resetPaymentForm()" style="display:none;">Cancel</button>
-                </div>
-                <div id="filePaymentsTable"></div>
             </div>
         </div>
 
@@ -230,10 +332,50 @@
             </div>
 
             <div class="section">
-                <h2>Asset Calculation Rules</h2>
-                <p style="margin-bottom: 15px; color: #64748b;">Specify how zakat is computed for each asset type.</p>
-                <div id="calculationRulesForm"></div>
-                <button class="btn btn-primary" onclick="saveRules()">Save Calculation Rules</button>
+                <h2>Calculation Rules Definition</h2>
+                <p style="margin-bottom: 15px; color: #64748b;">Manage rules and their respective percentages.</p>
+                
+                <div id="ruleEditContainer" class="edit-container">
+                    <h3 id="ruleFormTitle" style="margin-bottom:10px;">Create / Edit Rule</h3>
+                    <input type="hidden" id="editRuleId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Rule Name</label>
+                            <input type="text" id="ruleName" placeholder="e.g. Standard Zakat Rate">
+                        </div>
+                        <div class="form-group">
+                            <label>Percentage (%)</label>
+                            <input type="number" id="ruleRate" step="any" placeholder="2.5">
+                        </div>
+                        <div class="form-group">
+                            <label>Applies To (Calculation Basis)</label>
+                            <select id="ruleBasis">
+                                <option value="full">Principal Value</option>
+                                <option value="profits_only">Profits / Yield Only</option>
+                                <option value="principal_plus_profits">Principal + Profits</option>
+                                <option value="exempt">Exempt (0%)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="ruleDesc" placeholder="Short description of this rule...">
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" id="saveRuleBtn" onclick="saveCustomRule()">Save Rule</button>
+                        <button class="btn btn-secondary" id="cancelRuleBtn" onclick="resetRuleForm()" style="display:none;">Cancel</button>
+                    </div>
+                </div>
+
+                <h3>Available Calculation Rules</h3>
+                <div id="rulesListContainer" style="margin-top: 10px;"></div>
+            </div>
+
+            <div class="section">
+                <h2>Assign Rules to Asset Categories</h2>
+                <p style="margin-bottom: 15px; color: #64748b;">Map each category to its active calculation rule.</p>
+                <div id="categoryRuleMappings"></div>
+                <button class="btn btn-primary" onclick="saveCategoryRuleMappings()">Save Category Mappings</button>
             </div>
         </div>
 
@@ -254,28 +396,50 @@
     <div id="toast" class="toast"></div>
 
     <script>
-        const DB_KEY = 'zakat_calculator_v3';
+        const DB_KEY = 'zakat_calculator_v4';
         
         const DEFAULT_CATEGORIES = [
             "Cash", "Bank Deposit", "Saving certificate", 
             "Gold", "Silver", "Stock short-term", "Stock long-term", "Cryptocurrency"
         ];
 
+        const DEFAULT_RULES = [
+            { id: "rule_standard", name: "Standard Zakat (Full Principal)", rate: 2.5, basis: "full", desc: "Standard 2.5% zakat rate on principal amount." },
+            { id: "rule_profits", name: "Profits Only (2.5%)", rate: 2.5, basis: "profits_only", desc: "Zakat applied strictly to generated profits." },
+            { id: "rule_principal_profits", name: "Principal + Profits (2.5%)", rate: 2.5, basis: "principal_plus_profits", desc: "Zakat on total sum of principal and earnings." },
+            { id: "rule_exempt", name: "Exempt Rate", rate: 0, basis: "exempt", desc: "Completely exempt from zakat." }
+        ];
+
         let appData = {
             activeRange: "",
             categories: [...DEFAULT_CATEGORIES],
-            rules: {
-                "Cash": "full",
-                "Bank Deposit": "full",
-                "Saving certificate": "full",
-                "Gold": "full",
-                "Silver": "full",
-                "Stock short-term": "full",
-                "Stock long-term": "profits_only",
-                "Cryptocurrency": "full"
+            customRules: [...DEFAULT_RULES],
+            categoryRuleMap: {
+                "Cash": "rule_standard",
+                "Bank Deposit": "rule_standard",
+                "Saving certificate": "rule_standard",
+                "Gold": "rule_standard",
+                "Silver": "rule_standard",
+                "Stock short-term": "rule_standard",
+                "Stock long-term": "rule_profits",
+                "Cryptocurrency": "rule_standard"
             },
             files: {}
         };
+
+        function formatCurrency(val, currency = 'EGP') {
+            const num = val || 0;
+            const formatted = new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(num);
+            return `${currency} ${formatted}`;
+        }
+
+        function getCurrencyRate(currency, file) {
+            if (!currency || currency === 'EGP') return 1;
+            return (file && file.rates && file.rates[currency]) ? file.rates[currency] : 0;
+        }
 
         function loadData() {
             const stored = localStorage.getItem(DB_KEY);
@@ -283,10 +447,13 @@
                 const parsed = JSON.parse(stored);
                 appData = { ...appData, ...parsed };
                 if (!appData.categories) appData.categories = [...DEFAULT_CATEGORIES];
+                if (!appData.customRules) appData.customRules = [...DEFAULT_RULES];
+                if (!appData.categoryRuleMap) appData.categoryRuleMap = {};
             }
             updateRangeSelectors();
             populateCategoryDropdowns();
-            renderSettingsRules();
+            renderRulesList();
+            renderCategoryRuleMappings();
             if (appData.activeRange && appData.files[appData.activeRange]) {
                 selectRange(appData.activeRange);
             }
@@ -303,24 +470,59 @@
             event.target.classList.add('active');
         }
 
+        function triggerEditAnimation(containerId) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.classList.remove('editing-mode');
+            void el.offsetWidth;
+            el.classList.add('editing-mode');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function clearEditAnimation(containerId) {
+            const el = document.getElementById(containerId);
+            if (el) el.classList.remove('editing-mode');
+        }
+
         function updateRangeSelectors() {
-            const selector = document.getElementById('dashRangeSelector');
-            selector.innerHTML = '<option value="">Select Date Range</option>';
-            Object.keys(appData.files).forEach(range => {
-                const opt = document.createElement('option');
-                opt.value = range;
-                opt.textContent = range;
-                if (range === appData.activeRange) opt.selected = true;
-                selector.appendChild(opt);
+            const selectors = [document.getElementById('dashRangeSelector'), document.getElementById('filesRangeSelector')];
+            selectors.forEach(selector => {
+                if (!selector) return;
+                selector.innerHTML = '<option value="">Select Date Range</option>';
+                Object.keys(appData.files).forEach(range => {
+                    const opt = document.createElement('option');
+                    opt.value = range;
+                    opt.textContent = range;
+                    if (range === appData.activeRange) opt.selected = true;
+                    selector.appendChild(opt);
+                });
             });
             document.getElementById('activeRangeBadge').textContent = `Selected Range: ${appData.activeRange || 'None'}`;
         }
 
         function createZakatFile() {
             const name = document.getElementById('newRangeName').value.trim();
-            const rangePattern = /^\d{4}-\d{4}$/;
-            if (!rangePattern.test(name)) return showToast('Range must follow YYYY-YYYY format (e.g. 2024-2025)', 'error');
-            if (appData.files[name]) return showToast('A range with this label already exists', 'error');
+            const rangePattern = /^(\d{4})-(\d{4})$/;
+            const match = name.match(rangePattern);
+
+            if (!match) {
+                return showToast('Range must follow YYYY-YYYY format (e.g. 2025-2026)', 'error');
+            }
+
+            const y1 = parseInt(match[1], 10);
+            const y2 = parseInt(match[2], 10);
+
+            if (y2 <= y1) {
+                return showToast('Second year must be later than first year (e.g., 2025-2026)', 'error');
+            }
+
+            if (y2 - y1 !== 1) {
+                return showToast('Date range duration must be exactly one year (e.g., 2025-2026)', 'error');
+            }
+
+            if (appData.files[name]) {
+                return showToast('A range with this label already exists', 'error');
+            }
 
             appData.files[name] = {
                 goldPrice: 0,
@@ -428,7 +630,7 @@
             const rate = parseFloat(document.getElementById('assetInterestRate').value) || 0;
             const dur = parseFloat(document.getElementById('assetDuration').value) || 0;
             const profit = (amt * (rate / 100) / 12) * dur;
-            document.getElementById('assetCalculatedProfit').value = profit.toFixed(2);
+            document.getElementById('assetCalculatedProfit').value = profit ? profit.toFixed(2) : '0';
         }
 
         function saveAsset() {
@@ -489,6 +691,8 @@
             document.getElementById('assetFormTitle').textContent = 'Edit Asset';
             document.getElementById('saveAssetBtn').textContent = 'Update Asset';
             document.getElementById('cancelAssetBtn').style.display = 'inline-block';
+
+            triggerEditAnimation('assetFormContainer');
         }
 
         function resetAssetForm() {
@@ -501,6 +705,7 @@
             document.getElementById('assetFormTitle').textContent = 'Add Asset';
             document.getElementById('saveAssetBtn').textContent = 'Add Asset';
             document.getElementById('cancelAssetBtn').style.display = 'none';
+            clearEditAnimation('assetFormContainer');
             toggleSpecialAssetFields();
         }
 
@@ -513,13 +718,13 @@
                 <thead><tr><th>Category</th><th>Description</th><th>Amount</th><th>Currency</th><th>Profit (EGP)</th><th>Value (EGP)</th><th>Action</th></tr></thead>
                 <tbody>
                     ${file.assets.map(a => {
-                        const rate = a.currency === 'EGP' ? 1 : (file.rates[a.currency] || 0);
+                        const rate = getCurrencyRate(a.currency, file);
                         const valEGP = a.amount * rate;
                         const profitEGP = (a.profit || 0) * rate;
                         return `<tr>
                             <td>${a.category}</td>
                             <td>${a.desc || '-'}</td>
-                            <td>${a.amount}</td>
+                            <td>${formatCurrency(a.amount, '')}</td>
                             <td>${a.currency}</td>
                             <td>${a.profit ? formatCurrency(profitEGP) : '-'}</td>
                             <td>${formatCurrency(valEGP)}</td>
@@ -544,6 +749,7 @@
         function saveDebt() {
             if (!appData.activeRange) return;
             const amount = parseFloat(document.getElementById('debtAmount').value);
+            const currency = document.getElementById('debtCurrency').value || 'EGP';
             const desc = document.getElementById('debtDesc').value;
             const editId = document.getElementById('editDebtId').value;
 
@@ -552,9 +758,9 @@
             const file = appData.files[appData.activeRange];
             if (editId) {
                 const idx = file.debts.findIndex(d => d.id == editId);
-                if (idx !== -1) file.debts[idx] = { id: Number(editId), amount, desc };
+                if (idx !== -1) file.debts[idx] = { id: Number(editId), amount, currency, desc };
             } else {
-                file.debts.push({ id: Date.now(), amount, desc });
+                file.debts.push({ id: Date.now(), amount, currency, desc });
             }
 
             saveData(); renderFileData(); updateDashboard(); resetDebtForm();
@@ -568,19 +774,24 @@
 
             document.getElementById('editDebtId').value = d.id;
             document.getElementById('debtAmount').value = d.amount;
+            document.getElementById('debtCurrency').value = d.currency || 'EGP';
             document.getElementById('debtDesc').value = d.desc || '';
             document.getElementById('debtFormTitle').textContent = 'Edit Debt';
             document.getElementById('saveDebtBtn').textContent = 'Update Debt';
             document.getElementById('cancelDebtBtn').style.display = 'inline-block';
+
+            triggerEditAnimation('debtFormContainer');
         }
 
         function resetDebtForm() {
             document.getElementById('editDebtId').value = '';
             document.getElementById('debtAmount').value = '';
+            document.getElementById('debtCurrency').value = 'EGP';
             document.getElementById('debtDesc').value = '';
-            document.getElementById('debtFormTitle').textContent = 'Debts & Deductions';
+            document.getElementById('debtFormTitle').textContent = 'Add Debt';
             document.getElementById('saveDebtBtn').textContent = 'Add Debt';
             document.getElementById('cancelDebtBtn').style.display = 'none';
+            clearEditAnimation('debtFormContainer');
         }
 
         function renderDebtsTable() {
@@ -589,18 +800,25 @@
             if (!file.debts.length) { div.innerHTML = '<p style="color:#888;">No debts added</p>'; return; }
 
             div.innerHTML = `<table>
-                <thead><tr><th>Description</th><th>Amount (EGP)</th><th>Action</th></tr></thead>
+                <thead><tr><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th><th>Action</th></tr></thead>
                 <tbody>
-                    ${file.debts.map(d => `<tr>
-                        <td>${d.desc || '-'}</td>
-                        <td>${formatCurrency(d.amount)}</td>
-                        <td>
-                            <div class="action-btns">
-                                <button class="btn btn-secondary" onclick="editDebt(${d.id})">Edit</button>
-                                <button class="btn btn-danger" onclick="deleteDebt(${d.id})">Delete</button>
-                            </div>
-                        </td>
-                    </tr>`).join('')}
+                    ${file.debts.map(d => {
+                        const curr = d.currency || 'EGP';
+                        const rate = getCurrencyRate(curr, file);
+                        const egpVal = d.amount * rate;
+                        return `<tr>
+                            <td>${d.desc || '-'}</td>
+                            <td>${formatCurrency(d.amount, '')}</td>
+                            <td>${curr}</td>
+                            <td>${formatCurrency(egpVal)}</td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-secondary" onclick="editDebt(${d.id})">Edit</button>
+                                    <button class="btn btn-danger" onclick="deleteDebt(${d.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }).join('')}
                 </tbody>
             </table>`;
         }
@@ -614,6 +832,7 @@
         function savePayment() {
             if (!appData.activeRange) return;
             const amount = parseFloat(document.getElementById('paymentAmount').value);
+            const currency = document.getElementById('paymentCurrency').value || 'EGP';
             const date = document.getElementById('paymentDate').value;
             const desc = document.getElementById('paymentDesc').value;
             const editId = document.getElementById('editPaymentId').value;
@@ -623,9 +842,9 @@
             const file = appData.files[appData.activeRange];
             if (editId) {
                 const idx = file.payments.findIndex(p => p.id == editId);
-                if (idx !== -1) file.payments[idx] = { id: Number(editId), amount, date, desc };
+                if (idx !== -1) file.payments[idx] = { id: Number(editId), amount, currency, date, desc };
             } else {
-                file.payments.push({ id: Date.now(), amount, date, desc });
+                file.payments.push({ id: Date.now(), amount, currency, date, desc });
             }
 
             saveData(); renderFileData(); updateDashboard(); resetPaymentForm();
@@ -639,21 +858,26 @@
 
             document.getElementById('editPaymentId').value = p.id;
             document.getElementById('paymentAmount').value = p.amount;
+            document.getElementById('paymentCurrency').value = p.currency || 'EGP';
             document.getElementById('paymentDate').value = p.date;
             document.getElementById('paymentDesc').value = p.desc || '';
             document.getElementById('paymentFormTitle').textContent = 'Edit Zakat Payment';
             document.getElementById('savePaymentBtn').textContent = 'Update Payment';
             document.getElementById('cancelPaymentBtn').style.display = 'inline-block';
+
+            triggerEditAnimation('paymentFormContainer');
         }
 
         function resetPaymentForm() {
             document.getElementById('editPaymentId').value = '';
             document.getElementById('paymentAmount').value = '';
+            document.getElementById('paymentCurrency').value = 'EGP';
             document.getElementById('paymentDate').value = '';
             document.getElementById('paymentDesc').value = '';
-            document.getElementById('paymentFormTitle').textContent = 'Zakat Payments';
+            document.getElementById('paymentFormTitle').textContent = 'Record Payment';
             document.getElementById('savePaymentBtn').textContent = 'Record Payment';
             document.getElementById('cancelPaymentBtn').style.display = 'none';
+            clearEditAnimation('paymentFormContainer');
         }
 
         function renderPaymentsTable() {
@@ -662,19 +886,26 @@
             if (!file.payments.length) { div.innerHTML = '<p style="color:#888;">No payments recorded</p>'; return; }
 
             div.innerHTML = `<table>
-                <thead><tr><th>Date</th><th>Description</th><th>Amount (EGP)</th><th>Action</th></tr></thead>
+                <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th><th>Action</th></tr></thead>
                 <tbody>
-                    ${file.payments.map(p => `<tr>
-                        <td>${p.date}</td>
-                        <td>${p.desc || '-'}</td>
-                        <td>${formatCurrency(p.amount)}</td>
-                        <td>
-                            <div class="action-btns">
-                                <button class="btn btn-secondary" onclick="editPayment(${p.id})">Edit</button>
-                                <button class="btn btn-danger" onclick="deletePayment(${p.id})">Delete</button>
-                            </div>
-                        </td>
-                    </tr>`).join('')}
+                    ${file.payments.map(p => {
+                        const curr = p.currency || 'EGP';
+                        const rate = getCurrencyRate(curr, file);
+                        const egpVal = p.amount * rate;
+                        return `<tr>
+                            <td>${p.date}</td>
+                            <td>${p.desc || '-'}</td>
+                            <td>${formatCurrency(p.amount, '')}</td>
+                            <td>${curr}</td>
+                            <td>${formatCurrency(egpVal)}</td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn btn-secondary" onclick="editPayment(${p.id})">Edit</button>
+                                    <button class="btn btn-danger" onclick="deletePayment(${p.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }).join('')}
                 </tbody>
             </table>`;
         }
@@ -685,50 +916,201 @@
             saveData(); renderFileData(); updateDashboard();
         }
 
+        function saveCustomRule() {
+            const name = document.getElementById('ruleName').value.trim();
+            const rate = parseFloat(document.getElementById('ruleRate').value);
+            const basis = document.getElementById('ruleBasis').value;
+            const desc = document.getElementById('ruleDesc').value.trim();
+            const editId = document.getElementById('editRuleId').value;
+
+            if (!name || isNaN(rate)) return showToast('Enter valid rule name and rate percentage', 'error');
+
+            if (editId) {
+                const idx = appData.customRules.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    appData.customRules[idx] = { id: editId, name, rate, basis, desc };
+                }
+            } else {
+                const newId = 'rule_' + Date.now();
+                appData.customRules.push({ id: newId, name, rate, basis, desc });
+            }
+
+            saveData();
+            renderRulesList();
+            renderCategoryRuleMappings();
+            updateDashboard();
+            resetRuleForm();
+            showToast('Rule saved successfully');
+        }
+
+        function editRule(id) {
+            const rule = appData.customRules.find(r => r.id === id);
+            if (!rule) return;
+
+            document.getElementById('editRuleId').value = rule.id;
+            document.getElementById('ruleName').value = rule.name;
+            document.getElementById('ruleRate').value = rule.rate;
+            document.getElementById('ruleBasis').value = rule.basis;
+            document.getElementById('ruleDesc').value = rule.desc || '';
+
+            document.getElementById('ruleFormTitle').textContent = 'Edit Rule';
+            document.getElementById('saveRuleBtn').textContent = 'Update Rule';
+            document.getElementById('cancelRuleBtn').style.display = 'inline-block';
+
+            triggerEditAnimation('ruleEditContainer');
+        }
+
+        function resetRuleForm() {
+            document.getElementById('editRuleId').value = '';
+            document.getElementById('ruleName').value = '';
+            document.getElementById('ruleRate').value = '';
+            document.getElementById('ruleBasis').value = 'full';
+            document.getElementById('ruleDesc').value = '';
+
+            document.getElementById('ruleFormTitle').textContent = 'Create / Edit Rule';
+            document.getElementById('saveRuleBtn').textContent = 'Save Rule';
+            document.getElementById('cancelRuleBtn').style.display = 'none';
+            clearEditAnimation('ruleEditContainer');
+        }
+
+        function deleteRule(id) {
+            if (confirm('Delete this rule?')) {
+                appData.customRules = appData.customRules.filter(r => r.id !== id);
+                saveData();
+                renderRulesList();
+                renderCategoryRuleMappings();
+                updateDashboard();
+                showToast('Rule deleted');
+            }
+        }
+
+        function renderRulesList() {
+            const container = document.getElementById('rulesListContainer');
+            if (!appData.customRules.length) {
+                container.innerHTML = '<p style="color:#888;">No custom rules available</p>';
+                return;
+            }
+
+            container.innerHTML = appData.customRules.map(r => `
+                <div class="rule-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>${r.name} (${r.rate}%)</strong>
+                        <div class="action-btns">
+                            <button class="btn btn-secondary" onclick="editRule('${r.id}')">Edit</button>
+                            <button class="btn btn-danger" onclick="deleteRule('${r.id}')">Delete</button>
+                        </div>
+                    </div>
+                    <p style="color:#64748b; font-size:0.85em; margin-top:4px;">${r.desc || 'No description provided.'}</p>
+                    <p style="color:#2563eb; font-size:0.8em; margin-top:2px;">Basis: ${r.basis.replace('_', ' ').toUpperCase()}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderCategoryRuleMappings() {
+            const container = document.getElementById('categoryRuleMappings');
+            container.innerHTML = appData.categories.map(cat => {
+                const currentRuleId = appData.categoryRuleMap[cat] || (appData.customRules[0] ? appData.customRules[0].id : '');
+                return `
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label><strong>${cat}</strong></label>
+                        <select id="catMap_${cat}">
+                            ${appData.customRules.map(r => `
+                                <option value="${r.id}" ${r.id === currentRuleId ? 'selected' : ''}>
+                                    ${r.name} (${r.rate}%)
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveCategoryRuleMappings() {
+            appData.categories.forEach(cat => {
+                const sel = document.getElementById(`catMap_${cat}`);
+                if (sel) appData.categoryRuleMap[cat] = sel.value;
+            });
+            saveData();
+            updateDashboard();
+            showToast('Category rule mappings updated');
+        }
+
+        function calculateAssetZakatDue(asset, rate) {
+            const ruleId = appData.categoryRuleMap[asset.category];
+            const rule = appData.customRules.find(r => r.id === ruleId) || { rate: 2.5, basis: 'full' };
+
+            const principalEGP = asset.amount * rate;
+            const profitEGP = (asset.profit || 0) * rate;
+            const rulePct = (rule.rate || 0) / 100;
+
+            if (rule.basis === 'exempt') return 0;
+            if (rule.basis === 'profits_only') return profitEGP * rulePct;
+            if (rule.basis === 'principal_plus_profits') return (principalEGP + profitEGP) * rulePct;
+            return principalEGP * rulePct;
+        }
+
         function calculateAssetZakatableAmount(asset, rate) {
-            const rule = appData.rules[asset.category] || 'full';
+            const ruleId = appData.categoryRuleMap[asset.category];
+            const rule = appData.customRules.find(r => r.id === ruleId) || { rate: 2.5, basis: 'full' };
+
             const principalEGP = asset.amount * rate;
             const profitEGP = (asset.profit || 0) * rate;
 
-            if (rule === 'exempt') return 0;
-            if (rule === 'profits_only') return profitEGP;
-            if (rule === 'principal_plus_profits') return principalEGP + profitEGP;
-            return principalEGP; // Default 'full'
+            if (rule.basis === 'exempt') return 0;
+            if (rule.basis === 'profits_only') return profitEGP;
+            if (rule.basis === 'principal_plus_profits') return principalEGP + profitEGP;
+            return principalEGP;
         }
 
         function updateDashboard() {
             const container = document.getElementById('dashboardSummary');
-            const categoriesContainer = document.getElementById('assetCategoriesSummary');
+            const breakdownsContainer = document.getElementById('dashboardBreakdowns');
             if (!appData.activeRange || !appData.files[appData.activeRange]) {
                 container.innerHTML = '<p style="color:#888;">Please select or create a Zakat File (Date Range)</p>';
-                categoriesContainer.innerHTML = '';
+                breakdownsContainer.innerHTML = '';
                 return;
             }
 
             const file = appData.files[appData.activeRange];
             const goldPrice = file.goldPrice || 0;
-            const nisabThreshold = 85 * goldPrice; // 85g 21-karat gold threshold
+            const nisabThreshold = 85 * goldPrice; 
 
             let totalAssetsEGP = 0;
             let totalZakatableWealth = 0;
+            let totalCalculatedZakat = 0;
             const catTotals = {};
+            const catZakatTotals = {};
 
             file.assets.forEach(a => {
-                const rate = a.currency === 'EGP' ? 1 : (file.rates[a.currency] || 0);
+                const rate = getCurrencyRate(a.currency, file);
                 const egpValue = a.amount * rate;
                 const zakatableEGP = calculateAssetZakatableAmount(a, rate);
+                const zakatDueForAsset = calculateAssetZakatDue(a, rate);
 
                 totalAssetsEGP += egpValue;
                 totalZakatableWealth += zakatableEGP;
+                totalCalculatedZakat += zakatDueForAsset;
+
                 catTotals[a.category] = (catTotals[a.category] || 0) + egpValue;
+                catZakatTotals[a.category] = (catZakatTotals[a.category] || 0) + zakatDueForAsset;
             });
 
-            let totalDebtsEGP = file.debts.reduce((sum, d) => sum + d.amount, 0);
+            let totalDebtsEGP = file.debts.reduce((sum, d) => {
+                const rate = getCurrencyRate(d.currency || 'EGP', file);
+                return sum + (d.amount * rate);
+            }, 0);
+
             const netZakatable = Math.max(0, totalZakatableWealth - totalDebtsEGP);
             const isNisabMet = netZakatable >= nisabThreshold && nisabThreshold > 0;
-            const zakatDue = isNisabMet ? netZakatable * 0.025 : 0;
-            const totalPaid = file.payments.reduce((sum, p) => sum + p.amount, 0);
-            const remainingBalance = zakatDue - totalPaid;
+            
+            const finalZakatDue = isNisabMet ? totalCalculatedZakat : 0;
+            
+            let totalPaid = file.payments.reduce((sum, p) => {
+                const rate = getCurrencyRate(p.currency || 'EGP', file);
+                return sum + (p.amount * rate);
+            }, 0);
+
+            const remainingBalance = finalZakatDue - totalPaid;
 
             container.innerHTML = `
                 <div class="summary-card">
@@ -758,7 +1140,7 @@
                     <div class="summary-stats">
                         <div class="stat-group">
                             <div class="stat-label">Zakat Due</div>
-                            <div class="stat-value" style="color:#60a5fa">${formatCurrency(zakatDue)}</div>
+                            <div class="stat-value" style="color:#60a5fa">${formatCurrency(finalZakatDue)}</div>
                         </div>
                         <div class="stat-group">
                             <div class="stat-label">Zakat Paid</div>
@@ -774,36 +1156,124 @@
                 </div>
             `;
 
-            categoriesContainer.innerHTML = '<h2>Asset Categories Breakdown</h2>' + appData.categories.map(cat => {
-                const catAssets = file.assets.filter(a => a.category === cat);
-                const totalVal = catTotals[cat] || 0;
-                return `
-                    <div class="category-card" onclick="this.classList.toggle('open')">
-                        <div class="category-header">
-                            <span>${cat}</span>
-                            <span>${formatCurrency(totalVal)}</span>
-                        </div>
-                        <div class="category-content" onclick="event.stopPropagation()">
-                            ${catAssets.length ? `
-                                <table>
-                                    <thead><tr><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th></tr></thead>
-                                    <tbody>
-                                        ${catAssets.map(a => {
-                                            const r = a.currency === 'EGP' ? 1 : (file.rates[a.currency] || 0);
-                                            return `<tr>
-                                                <td>${a.desc || '-'}</td>
-                                                <td>${a.amount}</td>
-                                                <td>${a.currency}</td>
-                                                <td>${formatCurrency(a.amount * r)}</td>
-                                            </tr>`;
-                                        }).join('')}
-                                    </tbody>
-                                </table>
-                            ` : '<p style="color:#888;">No entries under this category.</p>'}
-                        </div>
+            let html = '';
+
+            // 1. Asset Categories Breakdown
+            html += `
+                <div class="bordered-section border-blue">
+                    <h2 style="font-weight: 700; color: #1e293b; margin-bottom: 15px;">Asset Categories Breakdown</h2>
+                    ${appData.categories.map(cat => {
+                        const catAssets = file.assets.filter(a => a.category === cat);
+                        const totalVal = catTotals[cat] || 0;
+                        const totalZakatVal = isNisabMet ? (catZakatTotals[cat] || 0) : 0;
+                        
+                        const ruleId = appData.categoryRuleMap[cat];
+                        const ruleObj = appData.customRules.find(r => r.id === ruleId);
+                        const ruleText = ruleObj ? `${ruleObj.name} (${ruleObj.rate}%)` : 'Default Standard (2.5%)';
+
+                        return `
+                            <div class="category-card" onclick="this.classList.toggle('open')">
+                                <div class="category-header">
+                                    <span>${cat} <small style="color:#64748b; margin-left:8px;">[Rule: ${ruleText}]</small></span>
+                                    <span>
+                                        <span class="category-header-value">Value: ${formatCurrency(totalVal)}</span>
+                                        | <span class="category-header-zakat">Zakat: ${formatCurrency(totalZakatVal)}</span>
+                                    </span>
+                                </div>
+                                <div class="category-content" onclick="event.stopPropagation()">
+                                    ${catAssets.length ? `
+                                        <table>
+                                            <thead><tr><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th><th>Zakat Contribution (EGP)</th></tr></thead>
+                                            <tbody>
+                                                ${catAssets.map(a => {
+                                                    const r = getCurrencyRate(a.currency, file);
+                                                    const zContrib = isNisabMet ? calculateAssetZakatDue(a, r) : 0;
+                                                    return `<tr>
+                                                        <td>${a.desc || '-'}</td>
+                                                        <td>${formatCurrency(a.amount, '')}</td>
+                                                        <td>${a.currency}</td>
+                                                        <td>${formatCurrency(a.amount * r)}</td>
+                                                        <td><strong>${formatCurrency(zContrib)}</strong></td>
+                                                    </tr>`;
+                                                }).join('')}
+                                            </tbody>
+                                        </table>
+                                    ` : '<p style="color:#888;">No entries under this category.</p>'}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            // 2. Debts Breakdown
+            html += `
+                <div class="bordered-section border-pink">
+                    <h2 style="font-weight: 700; color: #1e293b; margin-bottom: 15px;">Debts & Deductions Breakdown</h2>
+                    ${file.debts.length ? `
+                        <table>
+                            <thead><tr><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th></tr></thead>
+                            <tbody>
+                                ${file.debts.map(d => {
+                                    const curr = d.currency || 'EGP';
+                                    const r = getCurrencyRate(curr, file);
+                                    return `
+                                    <tr>
+                                        <td>${d.desc || '-'}</td>
+                                        <td>${formatCurrency(d.amount, '')}</td>
+                                        <td>${curr}</td>
+                                        <td>${formatCurrency(d.amount * r)}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p style="color:#888;">No debts recorded for this range.</p>'}
+                </div>
+            `;
+
+            // 3. Payments Breakdown
+            html += `
+                <div class="bordered-section border-green">
+                    <h2 style="font-weight: 700; color: #1e293b; margin-bottom: 15px;">Zakat Payments Breakdown</h2>
+                    ${file.payments.length ? `
+                        <table>
+                            <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Currency</th><th>Value (EGP)</th></tr></thead>
+                            <tbody>
+                                ${file.payments.map(p => {
+                                    const curr = p.currency || 'EGP';
+                                    const r = getCurrencyRate(curr, file);
+                                    return `
+                                    <tr>
+                                        <td>${p.date}</td>
+                                        <td>${p.desc || '-'}</td>
+                                        <td>${formatCurrency(p.amount, '')}</td>
+                                        <td>${curr}</td>
+                                        <td>${formatCurrency(p.amount * r)}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p style="color:#888;">No payments recorded for this range.</p>'}
+                </div>
+            `;
+
+            // 4. Range Specific Parameters (Single line view)
+            html += `
+                <div class="bordered-section border-gray">
+                    <h2 style="font-weight: 700; color: #1e293b; margin-bottom: 15px;">Range Specific Parameters</h2>
+                    <div class="params-single-line">
+                        <div><strong>21K Gold Price:</strong> ${formatCurrency(file.goldPrice)}/g</div>
+                        <div><strong>USD Rate:</strong> ${file.rates.USD || 0} EGP</div>
+                        <div><strong>EUR Rate:</strong> ${file.rates.EUR || 0} EGP</div>
+                        <div><strong>TND Rate:</strong> ${file.rates.TND || 0} EGP</div>
+                        <div><strong>SAR Rate:</strong> ${file.rates.SAR || 0} EGP</div>
                     </div>
-                `;
-            }).join('');
+                </div>
+            `;
+
+            breakdownsContainer.innerHTML = html;
         }
 
         function addNewCategory() {
@@ -813,49 +1283,31 @@
             if (appData.categories.includes(name)) return showToast('Category already exists', 'error');
 
             appData.categories.push(name);
-            appData.rules[name] = 'full';
+            appData.categoryRuleMap[name] = appData.customRules[0] ? appData.customRules[0].id : 'rule_standard';
             saveData();
             input.value = '';
             populateCategoryDropdowns();
-            renderSettingsRules();
+            renderCategoryRuleMappings();
             showToast('Category added');
         }
 
-        function renderSettingsRules() {
-            const container = document.getElementById('calculationRulesForm');
-            container.innerHTML = appData.categories.map(cat => `
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label><strong>${cat}</strong> Calculation Method</label>
-                    <select id="rule_${cat}">
-                        <option value="full" ${appData.rules[cat] === 'full' ? 'selected' : ''}>Calculate Zakat on Principal Value (2.5%)</option>
-                        <option value="profits_only" ${appData.rules[cat] === 'profits_only' ? 'selected' : ''}>Calculate Zakat on Profits/Yield Only (2.5%)</option>
-                        <option value="principal_plus_profits" ${appData.rules[cat] === 'principal_plus_profits' ? 'selected' : ''}>Calculate Zakat on Principal + Profits (2.5%)</option>
-                        <option value="exempt" ${appData.rules[cat] === 'exempt' ? 'selected' : ''}>Exempt from Zakat</option>
-                    </select>
-                </div>
-            `).join('');
-        }
-
-        function saveRules() {
-            appData.categories.forEach(cat => {
-                const sel = document.getElementById(`rule_${cat}`);
-                if (sel) appData.rules[cat] = sel.value;
-            });
-            saveData();
-            updateDashboard();
-            showToast('Calculation rules updated');
-        }
-
-        function formatCurrency(val) {
-            return new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(val || 0);
-        }
-
         function exportData() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            const timestamp = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+            const filename = `zakat_data_${timestamp}.json`;
+
             const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `zakat_data_${new Date().toISOString().split('T')[0]}.json`;
+            a.download = filename;
             a.click();
             showToast('Export successful');
         }
@@ -880,7 +1332,7 @@
         function clearAllData() {
             if (confirm('Delete all stored data permanently?')) {
                 localStorage.removeItem(DB_KEY);
-                appData = { activeRange: "", categories: [...DEFAULT_CATEGORIES], rules: {}, files: {} };
+                appData = { activeRange: "", categories: [...DEFAULT_CATEGORIES], customRules: [...DEFAULT_RULES], categoryRuleMap: {}, files: {} };
                 loadData();
                 renderFileData();
                 updateDashboard();
