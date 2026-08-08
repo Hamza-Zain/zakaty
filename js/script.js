@@ -1,5 +1,12 @@
 const DB_KEY = 'zakat_calculator_v4';
 
+//initialize flatpickr
+document.addEventListener('DOMContentLoaded', () => {
+    flatpickr("#paymentDate", {
+        dateFormat: "Y/m/d", // Forces YYYY/MM/DD format
+    });
+});
+
 const DEFAULT_CATEGORIES = [
     "Cash", "Bank Deposit", "Saving certificate", 
     "Gold", "Silver", "Stock short-term", "Stock long-term", "Cryptocurrency"
@@ -494,8 +501,10 @@ function renderPaymentsTable() {
                 const curr = p.currency || 'EGP';
                 const rate = getCurrencyRate(curr, file);
                 const egpVal = p.amount * rate;
+                // Format YYYY-MM-DD to YYYY/MM/DD
+                const formattedDate = p.date ? p.date.replace(/-/g, '/') : '-';
                 return `<tr>
-                    <td>${p.date}</td>
+                    <td>${formattedDate}</td>
                     <td>${p.desc || '-'}</td>
                     <td>${formatCurrency(p.amount, '')}</td>
                     <td>${curr}</td>
@@ -845,9 +854,10 @@ function updateDashboard() {
                         ${file.payments.map(p => {
                             const curr = p.currency || 'EGP';
                             const r = getCurrencyRate(curr, file);
+                            const formattedDate = p.date ? p.date.replace(/-/g, '/') : '-';
                             return `
                             <tr>
-                                <td>${p.date}</td>
+                                <td>${formattedDate}</td>
                                 <td>${p.desc || '-'}</td>
                                 <td>${formatCurrency(p.amount, '')}</td>
                                 <td>${curr}</td>

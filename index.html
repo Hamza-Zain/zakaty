@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zakat Calculator</title>
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 </head>
 <body>
     <div class="container">
@@ -195,7 +197,8 @@
                             </div>
                             <div class="form-group">
                                 <label>Payment Date</label>
-                                <input type="date" id="paymentDate">
+                                <!--<input type="date" id="paymentDate">-->
+                                <input type="text" id="paymentDate" placeholder="YYYY/MM/DD">
                             </div>
                             <div class="form-group">
                                 <label>Description</label>
