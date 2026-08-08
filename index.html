@@ -12,7 +12,9 @@
     <div class="container">
         <div class="header">
             <h1>💰 Zakat Calculator</h1>
-            <div id="activeRangeBadge" class="active-range-badge">Selected Range: None</div>
+            <div id="activeRangeBadge" class="active-range-badge">
+                <span class="badge-arrow">➔</span> Selected Range: None
+            </div>
         </div>
         
         <div class="tabs">
@@ -76,6 +78,10 @@
                         <div class="form-group"><label>EUR to EGP</label><input type="number" id="rateEUR" step="any"></div>
                         <div class="form-group"><label>TND to EGP</label><input type="number" id="rateTND" step="any"></div>
                         <div class="form-group"><label>SAR to EGP</label><input type="number" id="rateSAR" step="any"></div>
+                    </div>
+                    <div class="form-group mt-10">
+                        <label>File Note</label>
+                        <textarea id="fileNote" rows="2" placeholder="Add a note for this Zakat file..."></textarea>
                     </div>
                     <div class="mt-10" id="paramsBtnContainer">
                         <button class="btn btn-primary" id="saveParamsBtn" onclick="saveFileParameters(false)">Save Parameters</button>
@@ -197,7 +203,6 @@
                             </div>
                             <div class="form-group">
                                 <label>Payment Date</label>
-                                <!--<input type="date" id="paymentDate">-->
                                 <input type="text" id="paymentDate" placeholder="YYYY/MM/DD">
                             </div>
                             <div class="form-group">
