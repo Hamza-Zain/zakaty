@@ -38,10 +38,19 @@ body {
 
 .active-range-badge {
     background: #1d4ed8;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 0.85em;
-    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 1.05em;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.badge-arrow {
+    font-size: 1.2em;
+    display: inline-block;
 }
 
 .tabs {

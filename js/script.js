@@ -95,10 +95,14 @@ function clearEditAnimation(containerId) {
 
 function updateRangeSelectors() {
     const selectors = [document.getElementById('dashRangeSelector'), document.getElementById('filesRangeSelector')];
+    
+    // Sort keys in descending order (e.g. 2025-2026 before 2024-2025)
+    const sortedRanges = Object.keys(appData.files).sort((a, b) => b.localeCompare(a));
+
     selectors.forEach(selector => {
         if (!selector) return;
         selector.innerHTML = '<option value="">Select Date Range</option>';
-        Object.keys(appData.files).forEach(range => {
+        sortedRanges.forEach(range => {
             const opt = document.createElement('option');
             opt.value = range;
             opt.textContent = range;
@@ -106,11 +110,16 @@ function updateRangeSelectors() {
             selector.appendChild(opt);
         });
     });
-    document.getElementById('activeRangeBadge').textContent = `Selected Range: ${appData.activeRange || 'None'}`;
+
+    const badge = document.getElementById('activeRangeBadge');
+    if (badge) {
+        badge.innerHTML = `<span class="badge-arrow">➔</span> Selected Range: ${appData.activeRange || 'None'}`;
+    }
 }
 
 function createZakatFile() {
     const name = document.getElementById('newRangeName').value.trim();
+    const note = document.getElementById('newRangeNote') ? document.getElementById('newRangeNote').value.trim() : '';
     const rangePattern = /^(\d{4})-(\d{4})$/;
     const match = name.match(rangePattern);
 
@@ -121,11 +130,7 @@ function createZakatFile() {
     const y1 = parseInt(match[1], 10);
     const y2 = parseInt(match[2], 10);
 
-    if (y2 <= y1) {
-        return showToast('Second year must be later than first year (e.g., 2025-2026)', 'error');
-    }
-
-    if (y2 - y1 !== 1) {
+    if (y2 <= y1 || y2 - y1 !== 1) {
         return showToast('Date range duration must be exactly one year (e.g., 2025-2026)', 'error');
     }
 
@@ -134,6 +139,7 @@ function createZakatFile() {
     }
 
     appData.files[name] = {
+        note: note,
         goldPrice: 0,
         rates: { EGP: 1, USD: 0, EUR: 0, TND: 0, SAR: 0 },
         paramsSaved: false,
@@ -143,6 +149,8 @@ function createZakatFile() {
     };
 
     document.getElementById('newRangeName').value = '';
+    if (document.getElementById('newRangeNote')) document.getElementById('newRangeNote').value = '';
+    
     saveData();
     updateRangeSelectors();
     selectRange(name);
@@ -182,6 +190,10 @@ function saveFileParameters(isUpdate = false) {
     file.rates.EUR = parseFloat(document.getElementById('rateEUR').value) || 0;
     file.rates.TND = parseFloat(document.getElementById('rateTND').value) || 0;
     file.rates.SAR = parseFloat(document.getElementById('rateSAR').value) || 0;
+    
+    const noteEl = document.getElementById('fileNote');
+    if (noteEl) file.note = noteEl.value.trim();
+
     file.paramsSaved = true;
 
     saveData();
@@ -189,6 +201,7 @@ function saveFileParameters(isUpdate = false) {
     updateDashboard();
     showToast(isUpdate ? 'Parameters updated' : 'Parameters saved');
 }
+
 
 function renderFileData() {
     const fileSection = document.getElementById('fileDataSection');
@@ -205,6 +218,9 @@ function renderFileData() {
     document.getElementById('rateEUR').value = file.rates.EUR || '';
     document.getElementById('rateTND').value = file.rates.TND || '';
     document.getElementById('rateSAR').value = file.rates.SAR || '';
+    
+    const noteEl = document.getElementById('fileNote');
+    if (noteEl) noteEl.value = file.note || '';
 
     const btnContainer = document.getElementById('paramsBtnContainer');
     if (file.paramsSaved) {
