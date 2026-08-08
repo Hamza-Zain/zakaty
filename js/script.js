@@ -673,6 +673,7 @@ function calculateAssetZakatableAmount(asset, rate) {
     return principalEGP;
 }
 
+
 function updateDashboard() {
     const container = document.getElementById('dashboardSummary');
     const breakdownsContainer = document.getElementById('dashboardBreakdowns');
@@ -714,7 +715,12 @@ function updateDashboard() {
     const netZakatable = Math.max(0, totalZakatableWealth - totalDebtsEGP);
     const isNisabMet = netZakatable >= nisabThreshold && nisabThreshold > 0;
     
-    const finalZakatDue = isNisabMet ? totalCalculatedZakat : 0;
+    // Calculate final Zakat Due based on Net Zakatable Wealth (after deducting debts)
+    let finalZakatDue = 0;
+    if (isNisabMet && totalZakatableWealth > 0) {
+        const netRatio = netZakatable / totalZakatableWealth;
+        finalZakatDue = totalCalculatedZakat * netRatio;
+    }
     
     let totalPaid = file.payments.reduce((sum, p) => {
         const rate = getCurrencyRate(p.currency || 'EGP', file);
@@ -776,7 +782,11 @@ function updateDashboard() {
             ${appData.categories.map(cat => {
                 const catAssets = file.assets.filter(a => a.category === cat);
                 const totalVal = catTotals[cat] || 0;
-                const totalZakatVal = isNisabMet ? (catZakatTotals[cat] || 0) : 0;
+                
+                // Scale category zakat proportionally to net zakatable wealth
+                const rawCatZakat = catZakatTotals[cat] || 0;
+                const netRatio = totalZakatableWealth > 0 ? (netZakatable / totalZakatableWealth) : 0;
+                const totalZakatVal = isNisabMet ? (rawCatZakat * netRatio) : 0;
                 
                 const ruleId = appData.categoryRuleMap[cat];
                 const ruleObj = appData.customRules.find(r => r.id === ruleId);
@@ -798,7 +808,8 @@ function updateDashboard() {
                                     <tbody>
                                         ${catAssets.map(a => {
                                             const r = getCurrencyRate(a.currency, file);
-                                            const zContrib = isNisabMet ? calculateAssetZakatDue(a, r) : 0;
+                                            const rawAssetZakat = calculateAssetZakatDue(a, r);
+                                            const zContrib = isNisabMet ? (rawAssetZakat * netRatio) : 0;
                                             return `<tr>
                                                 <td>${a.desc || '-'}</td>
                                                 <td>${formatCurrency(a.amount, '')}</td>
@@ -887,6 +898,7 @@ function updateDashboard() {
 
     breakdownsContainer.innerHTML = html;
 }
+
 
 function addNewCategory() {
     const input = document.getElementById('newCategoryInput');
